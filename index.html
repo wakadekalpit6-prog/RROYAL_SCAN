@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RoyalScan | Memories in Every Scan</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Poppins:wght@300;400&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --maroon: #2a0101;
+            --gold: #d4af37;
+            --gold-light: #f7e08a;
+            --glass: rgba(15, 1, 1, 0.88);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html { margin: 0; padding: 0; font-family: 'Poppins', sans-serif; height: 100%; width: 100%; overflow: hidden; background: #000; color: white; }
+
+        .bg-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), 
+                        url('https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=2069');
+            background-size: cover; background-position: center;
+            animation: luxuryZoom 25s infinite alternate ease-in-out;
+        }
+        @keyframes luxuryZoom { from { transform: scale(1); } to { transform: scale(1.15); } }
+
+        .heart {
+            position: absolute; pointer-events: none; z-index: 1;
+            animation: heartFall linear infinite; opacity: 0;
+        }
+        @keyframes heartFall {
+            0% { transform: translateY(-10vh) rotate(0deg) scale(0.5); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg) scale(1.8); opacity: 0; }
+        }
+
+        .page { display: none; height: 100vh; width: 100%; padding: 20px; flex-direction: column; align-items: center; justify-content: center; position: absolute; top: 0; z-index: 10; }
+        .page.active { display: flex; animation: slideUp 0.8s cubic-bezier(0.2, 1, 0.3, 1); }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--glass); backdrop-filter: blur(20px);
+            border: 2px solid rgba(212, 175, 55, 0.4); border-radius: 40px;
+            padding: 40px 25px; width: 100%; max-width: 420px; text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+        }
+
+        h1 { font-family: 'Cinzel', serif; color: var(--gold); font-size: 2.2rem; margin: 0; letter-spacing: 2px; }
+        .tagline { color: var(--gold-light); font-size: 0.8rem; margin-top: 5px; }
+        .line { width: 80px; height: 2px; background: var(--gold); margin: 20px auto 30px; }
+
+        input { 
+            width: 100%; padding: 15px; margin-bottom: 15px; border-radius: 15px; 
+            border: 1px solid rgba(212, 175, 55, 0.3); background: rgba(255,255,255,0.05); 
+            color: white; outline: none;
+        }
+
+        .btn {
+            width: 100%; padding: 16px; border-radius: 50px; border: none;
+            font-family: 'Cinzel'; font-weight: bold; cursor: pointer;
+            background: linear-gradient(45deg, #b8860b, var(--gold-light)); color: var(--maroon);
+            margin-top: 10px; transition: 0.3s;
+        }
+        .btn-outline { background: transparent; border: 2px solid var(--gold); color: var(--gold); }
+
+        .footer-brand { margin-top: 25px; font-size: 0.8rem; color: rgba(212, 175, 55, 0.7); }
+
+        #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin-top: 20px; max-height: 50vh; overflow-y: auto; }
+        .thumb { border-radius: 10px; overflow: hidden; border: 1px solid var(--gold); }
+        .thumb img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+        
+        #audio-toggle { position: fixed; top: 25px; right: 25px; z-index: 100; background: var(--gold); color: var(--maroon); width: 45px; height: 45px; border-radius: 50%; display: none; align-items: center; justify-content: center; cursor: pointer; font-size: 1.2rem; }
+        
+        /* JPG QR Container */
+        #qr-canvas-holder { background: white; padding: 15px; border-radius: 20px; display: inline-block; margin-bottom: 15px; }
+        canvas { display: block; max-width: 200px; height: auto; }
+    </style>
+</head>
+<body>
+
+    <audio id="event-audio" loop><source src="song.mp3" type="audio/mpeg"></audio>
+    <div id="audio-toggle" onclick="toggleMusic()">🎵</div>
+
+    <div class="bg-container"></div>
+    <div id="heart-box"></div>
+
+    <div id="login-p" class="page active">
+        <div class="card">
+            <h1>RoyalScan</h1>
+            <div class="tagline">Memories in Every Scan</div>
+            <div class="line"></div>
+            <input type="text" id="l-user" placeholder="Username">
+            <input type="password" id="l-pass" placeholder="Password">
+            <button class="btn" onclick="handleLogin()">Unlock Gallery</button>
+            <p onclick="nav('sign-p')" style="margin-top:20px; font-size:0.8rem; cursor:pointer;">New User? <u>Register</u></p>
+            <div class="footer-brand">Made by Kalpit Wakade</div>
+        </div>
+    </div>
+
+    <div id="sign-p" class="page">
+        <div class="card">
+            <h1>Join Event</h1>
+            <div class="line"></div>
+            <input type="text" id="s-user" placeholder="Create Username">
+            <input type="password" id="s-pass" placeholder="Create Password">
+            <button class="btn" onclick="handleSignup()">Create Account</button>
+            <button class="btn btn-outline" onclick="nav('login-p')">Back</button>
+        </div>
+    </div>
+
+    <div id="home-p" class="page">
+        <div class="card">
+            <h1 id="greet">Welcome</h1>
+            <div class="line"></div>
+            <button class="btn" onclick="nav('up-p')">Host: Upload Media</button>
+            <button class="btn btn-outline" style="margin-top:20px;" onclick="nav('scan-p')">Guest: Scan QR</button>
+            <p onclick="location.reload()" style="margin-top:40px; color:#ff4d4d; cursor:pointer; font-weight:bold;">LOGOUT</p>
+        </div>
+    </div>
+
+    <div id="up-p" class="page">
+        <div class="card">
+            <h1>Host Panel</h1>
+            <div class="line"></div>
+            <input type="file" id="f" multiple accept="image/*" hidden onchange="handleUpload(this)">
+            <button class="btn" onclick="document.getElementById('f').click()">Select Photos</button>
+            <p id="st" style="color:var(--gold); margin:15px 0;"></p>
+            <button id="qr-btn" class="btn" style="display:none; background:#1b5e20; color:white;" onclick="genQR()">Generate JPG QR</button>
+            <button class="btn btn-outline" onclick="nav('home-p')">Back</button>
+        </div>
+    </div>
+
+    <div id="qr-p" class="page">
+        <div class="card">
+            <h1>Event Access</h1>
+            <div class="line"></div>
+            <div id="qr-hidden" style="display:none;"></div>
+            <div id="qr-canvas-holder">
+                <canvas id="qr-canvas-jpg"></canvas>
+            </div>
+            <button class="btn" onclick="saveQR()">Download JPG QR</button>
+            <button class="btn btn-outline" onclick="nav('home-p')">Done</button>
+        </div>
+    </div>
+
+    <div id="scan-p" class="page">
+        <div class="card">
+            <h1>Scan QR</h1>
+            <div class="line"></div>
+            <div id="reader" style="width:100%; border-radius:15px; overflow:hidden;"></div>
+            <div id="scan-ui">
+                <button class="btn" onclick="startCamera()">📸 Open Camera</button>
+                <div style="margin:15px 0; opacity:0.5;">— OR —</div>
+                <input type="file" id="qr-file" accept="image/*" hidden onchange="scanFile(this)">
+                <button class="btn btn-outline" onclick="document.getElementById('qr-file').click()">🖼️ Upload QR Image</button>
+            </div>
+            <button class="btn btn-outline" id="stop-btn" style="display:none; margin-top:15px;" onclick="stopCamera()">Cancel</button>
+            <button class="btn btn-outline" onclick="nav('home-p')" style="margin-top:10px;">Back</button>
+        </div>
+    </div>
+
+    <div id="gal-p" class="page">
+        <div class="card" style="max-width:95%; height:90vh; justify-content: flex-start;">
+            <h1>Event Gallery</h1>
+            <div id="grid"></div>
+            <button class="btn btn-outline" onclick="nav('home-p')" style="margin-top:20px;">Exit</button>
+        </div>
+    </div>
+
+    <script>
+        let db; let scanner; let musicOn = false;
+        const req = indexedDB.open("RoyalScanDB", 1);
+        req.onupgradeneeded = e => e.target.result.createObjectStore("photos", { autoIncrement: true });
+        req.onsuccess = e => db = e.target.result;
+
+        function nav(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'gal-p') loadGallery();
+        }
+
+        function toggleMusic() {
+            const a = document.getElementById('event-audio');
+            if(musicOn) a.pause(); else a.play();
+            musicOn = !musicOn;
+        }
+
+        function handleLogin() {
+            const u = document.getElementById('l-user').value;
+            const p = document.getElementById('l-pass').value;
+            if(localStorage.getItem(u) === p && u !== "") {
+                document.getElementById('greet').innerText = "Namaste, " + u;
+                document.getElementById('audio-toggle').style.display = "flex";
+                if(!musicOn) toggleMusic();
+                confetti({ particleCount: 150, spread: 70 });
+                nav('home-p');
+            } else { alert("Invalid!"); }
+        }
+
+        function handleSignup() {
+            const u = document.getElementById('s-user').value;
+            const p = document.getElementById('s-pass').value;
+            if(u && p) { localStorage.setItem(u, p); alert("Registered!"); nav('login-p'); }
+        }
+
+        async function handleUpload(input) {
+            const files = Array.from(input.files);
+            const st = document.getElementById('st');
+            for(let i=0; i<files.length; i++) {
+                st.innerText = `Syncing: ${i+1}/${files.length}`;
+                const tx = db.transaction("photos", "readwrite");
+                await tx.objectStore("photos").add(files[i]);
+            }
+            st.innerText = "All Media Uploaded!";
+            document.getElementById('qr-btn').style.display = 'block';
+        }
+
+        // --- JPG QR Logic ---
+        function genQR() {
+            const hidden = document.getElementById('qr-hidden');
+            hidden.innerHTML = "";
+            const url = window.location.href.split('#')[0] + "#event-access";
+            
+            // Create temporary QR in hidden div
+            new QRCode(hidden, { text: url, width: 400, height: 400 });
+
+            setTimeout(() => {
+                const img = hidden.querySelector('img');
+                const canvas = document.getElementById('qr-canvas-jpg');
+                const ctx = canvas.getContext('2d');
+                canvas.width = 400;
+                canvas.height = 400;
+
+                // Fill white background for JPG
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillRect(0, 0, 400, 400);
+                ctx.drawImage(img, 0, 0);
+                nav('qr-p');
+            }, 500);
+        }
+
+        function saveQR() {
+            const canvas = document.getElementById('qr-canvas-jpg');
+            const url = canvas.toDataURL("image/jpeg", 0.9);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "RoyalScan_QR.jpg";
+            a.click();
+        }
+
+        // --- Scanner Logic ---
+        function startCamera() {
+            document.getElementById('reader').style.display = 'block';
+            document.getElementById('scan-ui').style.display = 'none';
+            document.getElementById('stop-btn').style.display = 'block';
+            scanner = new Html5Qrcode("reader");
+            scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, (txt) => {
+                if(txt.includes("event-access")) { scanner.stop(); nav('gal-p'); }
+            });
+        }
+
+        function stopCamera() { if(scanner) scanner.stop().then(() => location.reload()); }
+
+        function scanFile(input) {
+            if(input.files[0]) {
+                const s = new Html5Qrcode("reader");
+                s.scanFile(input.files[0], true).then(txt => { if(txt.includes("event-access")) nav('gal-p'); })
+                .catch(err => alert("QR not found in image!"));
+            }
+        }
+
+        function loadGallery() {
+            const grid = document.getElementById('grid'); grid.innerHTML = "";
+            const tx = db.transaction("photos", "readonly");
+            tx.objectStore("photos").openCursor().onsuccess = e => {
+                const cursor = e.target.result;
+                if(cursor) {
+                    const url = URL.createObjectURL(cursor.value);
+                    const div = document.createElement('div');
+                    div.className = "thumb";
+                    div.innerHTML = `<img src="${url}">`;
+                    div.onclick = () => {
+                        const a = document.createElement('a'); a.href = url;
+                        a.download = `Photo_${Date.now()}.jpg`;
+                        a.click();
+                    };
+                    grid.appendChild(div); cursor.continue();
+                }
+            };
+        }
+
+        // Heart Animation
+        const hb = document.getElementById('heart-box');
+        const icons = ['💝', '❣️', '✨', '❤️', '💕', '💖'];
+        for(let i=0; i<35; i++) {
+            const h = document.createElement('div'); h.className = 'heart';
+            h.innerHTML = icons[Math.floor(Math.random()*icons.length)];
+            h.style.left = Math.random() * 100 + 'vw';
+            h.style.fontSize = (Math.random() * 20 + 20) + 'px';
+            h.style.animationDuration = (Math.random() * 3 + 4) + 's';
+            h.style.animationDelay = Math.random() * 5 + 's';
+            hb.appendChild(h);
+        }
+
+        window.onload = () => { if(window.location.hash === "#event-access") nav('login-p'); };
+    </script>
+</body>
+</html>
